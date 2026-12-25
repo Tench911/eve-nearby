@@ -601,6 +601,17 @@ class Handler(BaseHTTPRequestHandler):
             hits = core.search_items(qtext, limit=limit)
             return self._json(200, {"items": hits, "total_index": len(core.item_index())})
 
+        if path == "/api/systems/search":
+            uni = get_universe()
+            qtext = (q.get("q") or "").strip()
+            if not qtext:
+                return self._json(200, {"systems": []})
+            try:
+                limit = max(1, min(20, int(q.get("limit") or 12)))
+            except ValueError:
+                limit = 12
+            return self._json(200, {"systems": core.search_systems(uni, qtext, limit=limit)})
+
         if path == "/api/watchlist":
             return self._json(200, {"items": watchlist_items(self._user["user_key"])})
 

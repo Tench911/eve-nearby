@@ -113,12 +113,38 @@ class TestFuzzyAndDeals(unittest.TestCase):
         self.assertEqual(hits[0]["type_id"], 526)
 
     def test_ship_jump_range(self):
+        # 跳跃引擎校对（Jump Drive Calibration）每级 +20%（SDE 技能 21611 属性 870 = 20）
         import eve_deals as deals
-        self.assertAlmostEqual(deals.jump_range(3.5, 5), 4.375, places=3)
+        self.assertAlmostEqual(deals.JDC_PER_LEVEL, 0.20, places=6)
+        self.assertAlmostEqual(deals.jump_range(3.5, 5), 7.0, places=3)   # 无畏舰 校对5 = 7 光年
         self.assertAlmostEqual(deals.jump_range(3.5, 0), 3.5, places=3)
-        self.assertAlmostEqual(deals.jump_range(5.0, 5), 6.25, places=3)
+        self.assertAlmostEqual(deals.jump_range(5.0, 5), 10.0, places=3)  # 战略货舰 校对5 = 10 光年
+        self.assertAlmostEqual(deals.jump_range(3.0, 5), 6.0, places=3)   # 泰坦 校对5 = 6 光年
         self.assertEqual(deals.ship_class("dreadnought")["base_ly"], 3.5)
         self.assertIsNone(deals.ship_class("不存在"))
+
+    def test_search_items_variants_shenshi(self):
+        if not os.path.exists(core.ITEM_INDEX_PATH):
+            self.skipTest("尚未构建物品索引")
+        hits = core.search_items("神示", limit=12)
+        names = [h["name"] for h in hits]
+        self.assertTrue(any("神示级" == n for n in names), names)
+        self.assertTrue(any("神示级蓝图" in n for n in names), names)
+        self.assertTrue(any("神示级海军型" in n for n in names), names)
+        # 神示级 应排在前面（短名/精确前缀优先）
+        self.assertEqual(hits[0]["name"], "神示级")
+
+    def test_search_systems_fuzzy(self):
+        uni = core.Universe()
+        hits = core.search_systems(uni, "Onto", limit=6)
+        self.assertEqual(hits[0]["name"], "Ontorn")
+        self.assertTrue(all("region_name" in h and "sec" in h for h in hits))
+        jita = core.search_systems(uni, "jita", limit=3)
+        self.assertEqual(jita[0]["name"], "Jita")
+        self.assertEqual(core.resolve_system(uni, "Onto"), "30002091")
+        # 数字编号也能直接搜
+        by_id = core.search_systems(uni, "30002091", limit=3)
+        self.assertEqual(by_id[0]["name"], "Ontorn")
 
     def test_strong_good_thresholds(self):
         import eve_deals as deals

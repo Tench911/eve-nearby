@@ -14,8 +14,10 @@
   * ≤ 5 折（≤50%）→ 强力捡漏
   * ≤ 6 折（≤60%）→ 可捡漏
 
-舰船跳跃距离：基础距离取自游戏静态数据（dgmTypeAttributes 属性 867 jumpDriveRange，单位光年），
-跳跃引擎校准每级 +5%，最大距离 = 基础距离 × (1 + 0.05 × 校准等级)。
+舰船跳跃距离：基础距离取自游戏静态数据（dgmTypeAttributes 属性 867 jumpDriveRange，单位光年）；
+技能「跳跃引擎校对理论」（typeID 21611）每级 +20% 跳跃距离（属性 870 jumpDriveRangeBonus = 20），
+所以校对 5 级时最大距离 = 基础距离 × (1 + 0.20 × 5) = 基础距离 × 2。
+例：无畏舰 3.5 → 7.0 光年；战略货舰 5.0 → 10.0 光年。
 """
 import json
 import math
@@ -27,7 +29,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 import eve_nearby as core
 
 DB_PATH = os.path.join(core.CACHE_DIR, "deals.db")
-JDC_PER_LEVEL = 0.05          # 跳跃引擎校准：每级 +5% 跳跃距离
+JDC_PER_LEVEL = 0.20          # 跳跃引擎校对：每级 +20%（SDE 技能 21611 的属性 870 = 20）
 REFINE_MAX = 120              # 单次查询最多精算多少条候选合同
 CANDIDATE_MARGIN = 0.85       # 粗估值折扣 ≥ 15% 才进入精算候选
 OUTLIER_RATIO = core.OUTLIER_RATIO
@@ -113,7 +115,8 @@ def ship_class(key):
 
 
 def jump_range(base_ly, jdc=5):
-    """基础跳跃距离 × (1 + 5% × 校准等级)。"""
+    """最大跳跃距离 = 基础跳跃距离 × (1 + 20% × 跳跃引擎校对等级)。
+    例：无畏舰基础 3.5，校对 5 级 → 3.5 × (1 + 0.2 × 5) = 7.0 光年。"""
     jdc = max(0, min(5, int(jdc)))
     return round(float(base_ly) * (1 + JDC_PER_LEVEL * jdc), 4)
 

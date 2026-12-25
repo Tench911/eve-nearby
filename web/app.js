@@ -274,21 +274,33 @@
     }
   }
 
-  // ---------- 模糊搜索下拉 ----------
-  function attachSuggest(inputEl, boxEl, onPick) {
+  // ---------- 模糊搜索下拉（物品 / 星系通用） ----------
+  // opts: { url, kind: "item"|"system", onPick }
+  function attachSuggest(inputEl, boxEl, opts) {
+    opts = opts || {};
+    const kind = opts.kind || "item";
+    const url = opts.url || "/api/items/search";
     let timer = null;
     let items = [];
     function close() { boxEl.innerHTML = ""; boxEl.classList.add("hidden"); }
-    function open(list) {
-      items = list;
-      if (!list.length) { close(); return; }
-      boxEl.innerHTML = list.map((it, i) =>
-        '<div class="sug-item" data-i="' + i + '">' +
+    function rowHtml(it, i) {
+      if (kind === "system") {
+        return '<div class="sug-item" data-i="' + i + '">' +
+          '<span class="sug-name">' + esc(it.name) + "</span>" +
+          '<span class="sug-en">' + esc(it.region_name || "") + "</span>" +
+          '<span class="sug-meta">安全 ' + Number(it.sec).toFixed(2) + " · 编号 " + esc(it.system_id) + "</span>" +
+          "</div>";
+      }
+      return '<div class="sug-item" data-i="' + i + '">' +
         '<span class="sug-name">' + esc(it.name) + "</span>" +
         (it.name_en && it.name_en !== it.name ? '<span class="sug-en">' + esc(it.name_en) + "</span>" : "") +
         '<span class="sug-meta">' + esc(it.group || "") + (it.category ? " · " + esc(it.category) : "") + "</span>" +
-        "</div>"
-      ).join("");
+        "</div>";
+    }
+    function open(list) {
+      items = list;
+      if (!list.length) { close(); return; }
+      boxEl.innerHTML = list.map(rowHtml).join("");
       boxEl.classList.remove("hidden");
     }
     inputEl.addEventListener("input", () => {
@@ -297,11 +309,11 @@
       if (q.length < 1) { close(); return; }
       timer = setTimeout(async () => {
         try {
-          const d = await apiGet("/api/items/search?q=" + encodeURIComponent(q) + "&limit=10");
+          const d = await apiGet(url + "?q=" + encodeURIComponent(q) + "&limit=10");
           if (inputEl.value.trim() !== q) return;
-          open(d.items || []);
+          open((kind === "system" ? d.systems : d.items) || []);
         } catch (e) { close(); }
-      }, 170);
+      }, 160);
     });
     boxEl.addEventListener("mousedown", (e) => {
       const el = e.target.closest(".sug-item");
@@ -311,8 +323,8 @@
       if (!it) return;
       inputEl.value = it.name;
       close();
-      syncWatchButtons();
-      if (onPick) onPick(it);
+      if (kind === "item") syncWatchButtons();
+      if (opts.onPick) opts.onPick(it);
     });
     inputEl.addEventListener("blur", () => setTimeout(close, 160));
     inputEl.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
@@ -348,7 +360,7 @@
       $("rangeInput").min = "0.5";
       $("rangeInput").step = "0.5";
       $("modeHint").textContent = "按星系坐标直线距离计算，旗舰跃迁适用（1 光年 = 9.46e15 米）";
-      $("rangeHint").textContent = "常见：跳跃引擎校准 V 约 5.5 光年，可填 3 ~ 10";
+      $("rangeHint").textContent = "常见：校对 V 时 无畏/航母 7 光年、战略货舰 10 光年，可填 3 ~ 12";
     } else {
       $("rangeTitle").textContent = "最大跳跃数";
       $("rangeInput").value = "10";
@@ -1061,9 +1073,10 @@
   function updateDealsRangeHint() {
     const ship = currentShip();
     const jdc = Number($("dJdc").value || 0);
-    const auto = ship.base_ly * (1 + 0.05 * jdc);
+    const per = (state.deals.meta && state.deals.meta.jdc && state.deals.meta.jdc.per_level) || 0.2;
+    const auto = ship.base_ly * (1 + per * jdc);
     $("dRange").placeholder = auto.toFixed(2) + " 光年（自动）";
-    $("dRangeHint").textContent = "自动：基础 " + ship.base_ly + " 光年 × (1 + 5% × " + jdc + ") = " + auto.toFixed(2) + " 光年；手填数字则以手填为准";
+    $("dRangeHint").textContent = "自动：基础 " + ship.base_ly + " 光年 × (1 + " + Math.round(per * 100) + "% × " + jdc + ") = " + auto.toFixed(2) + " 光年；手填数字则以手填为准";
     $("dShipHint").textContent = "常见：" + (ship.examples || "—");
   }
   async function loadDealsMeta() {
@@ -1160,7 +1173,7 @@
     const scopeText = ship.override ? ("手填 " + Number(res.max_ly).toFixed(2) + " 光年") : (Number(res.max_ly).toFixed(2) + " 光年");
     const head = [];
     head.push("<span>起点：<strong>" + esc(res.origin.name) + "</strong>（" + esc(res.origin.region_name) + "，安全 " + Number(res.origin.sec).toFixed(2) + "）</span>");
-    head.push('<span class="tag accent">' + esc(ship.name || "") + " · 校准 " + (ship.jdc != null ? ship.jdc : "—") + " 级 · 范围 " + scopeText + "</span>");
+    head.push('<span class="tag accent">' + esc(ship.name || "") + " · 校对 " + (ship.jdc != null ? ship.jdc : "—") + " 级 · 范围 " + scopeText + "</span>");
     if (res.item) head.push("<span>物品筛选：<strong>" + esc(res.item.name) + "</strong></span>");
     head.push("<span>折扣上限 " + (res.max_ratio >= 5 ? "不限" : (res.max_ratio * 10).toFixed(0) + " 折") + "</span>");
     head.push("<span>索引有效合同 " + (idx.active_contracts || 0) + " 条，范围内 " + (idx.within_range || 0) + " 条</span>");
@@ -1207,7 +1220,7 @@
       '<div class="note-box">' +
       "<b>折数：</b>折 = 整包要价 ÷ 整包估值 × 10（例如 5.5 折 = 只卖市场估值的 55%）。" +
       "整包估值先按全服日均价粗筛候选，再对候选逐项用「合同所在星域最低可信卖单」精算（取不到退回全服日均价），蓝图不单独估值。" +
-      "<b>距离：</b>跳跃数按星门最短路，光年按星系坐标直线距离；范围 = 舰船基础跳跃距离 ×（1 + 5% × 跳跃引擎校准等级），也可手动填光年覆盖。" +
+      "<b>距离：</b>跳跃数按星门最短路，光年按星系坐标直线距离；范围 = 舰船基础跳跃距离 ×（1 + 20% × 跳跃引擎校对等级）——例如无畏舰基础 3.5，校对 5 级 = 7.0 光年；也可手动填光年覆盖。" +
       "范围外/玩家建筑合同不显示（建筑合同没有公开的星系位置）。整包常捆绑其它物品，买前点「查看全部明细」核对。" +
       "</div>"
     );
@@ -1403,9 +1416,11 @@
     $("hBtnWatch").addEventListener("click", () => toggleWatchFor("hItem"));
     $("hItem").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); runHistory(); } });
 
-    attachSuggest($("itemInput"), $("itemSug"));
-    attachSuggest($("dItem"), $("dItemSug"));
-    attachSuggest($("hItem"), $("hItemSug"));
+    attachSuggest($("itemInput"), $("itemSug"), {});
+    attachSuggest($("dItem"), $("dItemSug"), {});
+    attachSuggest($("hItem"), $("hItemSug"), {});
+    attachSuggest($("originInput"), $("originSug"), { kind: "system", url: "/api/systems/search", onPick: () => { invalidateScope(); hideErr("search"); } });
+    attachSuggest($("dOrigin"), $("dOriginSug"), { kind: "system", url: "/api/systems/search" });
     ["itemInput", "dItem", "hItem"].forEach((id) => $(id).addEventListener("input", () => setTimeout(syncWatchButtons, 0)));
   }
 

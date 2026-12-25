@@ -36,15 +36,18 @@
           <div class="field wide">
             <span>物品名称或编号（支持模糊搜索）</span>
             <div class="sug-wrap">
-              <input type="text" id="itemInput" placeholder="例如：停滞缠绕光束 I / 毒蜥级 / 526，输入「毒蜥」「停滞缠绕」也会提示" spellcheck="false">
+              <input type="text" id="itemInput" placeholder="输入关键字即可，如「神示」→ 神示级 / 神示级海军型 / 神示级蓝图；也可填物品编号如 526" spellcheck="false">
               <div class="sug-box hidden" id="itemSug"></div>
             </div>
             <div class="chips" id="itemChips"></div>
           </div>
           <label class="field">
-            <span>起点星系</span>
-            <input type="text" id="originInput" value="Ontorn" placeholder="星系名或数字编号" spellcheck="false">
-            <small>星系名或编号，默认 Ontorn（昂托恩 30002091）</small>
+            <span>起点星系（支持模糊搜索）</span>
+            <div class="sug-wrap">
+              <input type="text" id="originInput" value="Ontorn" placeholder="如 Onto → Ontorn / Hek / Jita，也可填星系编号" spellcheck="false">
+              <div class="sug-box hidden" id="originSug"></div>
+            </div>
+            <small>星系英文名关键字或编号，默认 Ontorn（昂托恩 30002091）</small>
           </label>
           <div class="field">
             <span>距离口径</span>
@@ -112,31 +115,34 @@
       <form id="dealsForm" autocomplete="off">
         <div class="field-grid">
           <label class="field">
-            <span>起点星系</span>
-            <input type="text" id="dOrigin" value="Ontorn" placeholder="星系名或编号" spellcheck="false">
-            <small>默认 Ontorn（昂托恩）</small>
+            <span>起点星系（支持模糊搜索）</span>
+            <div class="sug-wrap">
+              <input type="text" id="dOrigin" value="Ontorn" placeholder="如 Onto → Ontorn / Hek / Jita，也可填编号" spellcheck="false">
+              <div class="sug-box hidden" id="dOriginSug"></div>
+            </div>
+            <small>星系英文名关键字或编号，默认 Ontorn（昂托恩）</small>
           </label>
           <label class="field">
             <span>舰船类型（基础跳跃距离）</span>
             <select id="dShip"></select>
-            <small id="dShipHint">跳跃距离由舰船基础距离 × 跳跃引擎校准决定</small>
+            <small id="dShipHint">跳跃距离 = 舰船基础距离 × (1 + 20% × 校对等级)</small>
           </label>
           <label class="field">
-            <span>跳跃引擎校准等级</span>
+            <span>跳跃引擎校对等级</span>
             <select id="dJdc"></select>
-            <small>每级 +5% 跳跃距离（默认 5 级）</small>
+            <small>每级 +20% 跳跃距离（默认 5 级，即 ×2.0）</small>
           </label>
           <label class="field">
             <span>最大跳跃距离（光年）</span>
             <input type="number" id="dRange" min="0.5" step="0.01" placeholder="按舰船自动">
-            <small id="dRangeHint">留空 = 按舰船类型与校准等级自动计算</small>
+            <small id="dRangeHint">留空 = 按舰船类型与校对等级自动计算</small>
           </label>
         </div>
         <div class="field-grid deals-grid2">
           <div class="field wide">
             <span>物品筛选（可选，只看包含该物品的合同）</span>
             <div class="sug-wrap">
-              <input type="text" id="dItem" placeholder="例如：毒蜥级 / 帝国战略情报，支持模糊搜索" spellcheck="false">
+              <input type="text" id="dItem" placeholder="例如：神示 → 可选 神示级 / 神示级海军型 / 神示级蓝图，支持模糊搜索" spellcheck="false">
               <div class="sug-box hidden" id="dItemSug"></div>
             </div>
           </div>

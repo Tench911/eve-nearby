@@ -307,7 +307,63 @@ def resolve_system(uni, text):
     for s in data.get("systems", []) or []:
         if str(s["id"]) in uni.systems:
             return str(s["id"])
+    # 精确名查不到：本地星系名模糊搜索兜底（如输入 Onto → Ontorn）
+    hits = search_systems(uni, text, limit=3)
+    if hits and hits[0]["score"] <= 4.5:
+        return str(hits[0]["system_id"])
     raise SystemExit(f"找不到星系：{text}（可填星系名或数字编号，如 Ontorn 或 30002091）")
+
+
+def search_systems(uni, query, limit=12):
+    """星系名模糊搜索（仅 K 空间，跳过 W 空间 1100xxxx）。
+    匹配顺序：编号/完整名 > 前缀 > 子串（越靠前越优先）> 按顺序逐字；返回带安全等级与星域，
+    方便下拉里区分同名/相近星系。"""
+    q = str(query or "").strip().lower()
+    if not q:
+        return []
+    digits = q.isdigit()
+    found = []
+    for sid, s in uni.systems.items():
+        if str(s["region"]).startswith("1100"):
+            continue
+        name = s["name"]
+        low = name.lower()
+        sc = None
+        if digits and q == sid:
+            sc = 0.0
+        elif low == q:
+            sc = 0.0
+        elif low.startswith(q):
+            sc = 1.0 + (len(low) - len(q)) * 0.05
+        elif q in low:
+            sc = 2.0 + low.index(q) * 0.15 + (len(low) - len(q)) * 0.03
+        elif len(q) >= 3:
+            pos, gaps, ok = 0, 0, True
+            for ch in q:
+                if ch == " ":
+                    continue
+                i2 = low.find(ch, pos)
+                if i2 < 0:
+                    ok = False
+                    break
+                gaps += i2 - pos
+                pos = i2 + 1
+            if ok:
+                sc = 4.0 + gaps * 0.2
+        if sc is not None and sc <= 6.5:
+            found.append((sc, len(name), sid, s))
+    found.sort(key=lambda x: (x[0], x[1], x[3]["name"]))
+    out = []
+    for sc, _, sid, s in found[:limit]:
+        out.append({
+            "system_id": sid,
+            "name": s["name"],
+            "sec": round(s["sec"], 2),
+            "region_id": s["region"],
+            "region_name": uni.region_names.get(s["region"], s["region"]),
+            "score": round(sc, 2),
+        })
+    return out
 
 
 def resolve_type(uni, text):
