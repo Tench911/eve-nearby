@@ -53,7 +53,7 @@ CONTENT_TYPES = {
 EVE_CLIENT_ID = os.environ.get("EVE_CLIENT_ID", "").strip()
 EVE_CLIENT_SECRET = os.environ.get("EVE_CLIENT_SECRET", "").strip()
 EVE_CALLBACK_URL = os.environ.get("EVE_CALLBACK_URL", "").strip()
-EVE_SCOPE = os.environ.get("EVE_SCOPE", "publicData").strip() or "publicData"
+EVE_SCOPE = os.environ.get("EVE_SCOPE", "").strip()  # 留空 = 仅基础登录（EVE SSO 默认 publicData）
 SSO_AUTHORIZE = "https://login.eveonline.com/v2/oauth/authorize"
 SSO_TOKEN = "https://login.eveonline.com/v2/oauth/token"
 SESSION_DAYS = 90
@@ -759,14 +759,15 @@ class Handler(BaseHTTPRequestHandler):
             conn.execute("DELETE FROM sso_states WHERE ts < ?", (time.time() - 600,))
             conn.commit()
             conn.close()
-            params = urllib.parse.urlencode({
+            q = {
                 "response_type": "code",
                 "redirect_uri": self._callback_url(),
                 "client_id": EVE_CLIENT_ID,
-                "scope": EVE_SCOPE,
                 "state": state,
-            })
-            return self._redirect(f"{SSO_AUTHORIZE}?{params}")
+            }
+            if EVE_SCOPE:
+                q["scope"] = EVE_SCOPE
+            return self._redirect(f"{SSO_AUTHORIZE}?{urllib.parse.urlencode(q)}")
 
         if path == "/auth/callback":
             if not auth_enabled():
