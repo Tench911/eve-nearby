@@ -86,5 +86,46 @@ class TestDistance(unittest.TestCase):
         self.assertEqual(lys, sorted(lys))
 
 
+
+
+class TestFuzzyAndDeals(unittest.TestCase):
+    """物品模糊搜索与捡漏折扣口径（需要 data/items_index.json）。"""
+
+    def test_search_items_fuzzy_cn(self):
+        if not os.path.exists(core.ITEM_INDEX_PATH):
+            self.skipTest("尚未构建物品索引")
+        hits = core.search_items("毒蜥", limit=5)
+        self.assertTrue(hits)
+        self.assertEqual(hits[0]["type_id"], 17715)  # 毒蜥级
+
+    def test_search_items_substring_commodity(self):
+        if not os.path.exists(core.ITEM_INDEX_PATH):
+            self.skipTest("尚未构建物品索引")
+        hits = core.search_items("帝国战略", limit=5)
+        self.assertTrue(hits)
+        self.assertEqual(hits[0]["type_id"], 97551)  # 帝国战略情报
+
+    def test_search_items_english(self):
+        if not os.path.exists(core.ITEM_INDEX_PATH):
+            self.skipTest("尚未构建物品索引")
+        hits = core.search_items("stasis web", limit=5)
+        self.assertTrue(hits)
+        self.assertEqual(hits[0]["type_id"], 526)
+
+    def test_ship_jump_range(self):
+        import eve_deals as deals
+        self.assertAlmostEqual(deals.jump_range(3.5, 5), 4.375, places=3)
+        self.assertAlmostEqual(deals.jump_range(3.5, 0), 3.5, places=3)
+        self.assertAlmostEqual(deals.jump_range(5.0, 5), 6.25, places=3)
+        self.assertEqual(deals.ship_class("dreadnought")["base_ly"], 3.5)
+        self.assertIsNone(deals.ship_class("不存在"))
+
+    def test_strong_good_thresholds(self):
+        import eve_deals as deals
+        self.assertEqual(deals._deal_level(0.5), "强力捡漏")
+        self.assertEqual(deals._deal_level(0.55), "可捡漏")
+        self.assertEqual(deals._deal_level(0.7), "偏低")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -311,6 +311,7 @@ def resolve_system(uni, text):
 
 
 def resolve_type(uni, text):
+    """物品名/编号 → (type_id, 中文名)。先走 ESI 精确名，查不到再用本地物品索引模糊匹配。"""
     text = str(text).strip()
     if text.isdigit():
         try:
@@ -327,7 +328,108 @@ def resolve_type(uni, text):
         if types:
             t = types[0]
             return int(t["id"]), t.get("name", text)
+    # 精确名查不到：本地索引模糊搜索兜底（如只输入「停滞缠绕」「毒蜥」）
+    hits = search_items(text, limit=3)
+    if hits and hits[0].get("score", 9) <= 4.5:
+        h = hits[0]
+        return int(h["type_id"]), h.get("name_zh") or h.get("name_en") or text
     raise SystemExit(f"找不到物品：{text}（请用完整名称，如「停滞缠绕光束 I」或「毒蜥级」，也可以直接填物品编号）")
+
+
+# ---------- 物品模糊搜索（本地索引 data/items_index.json） ----------
+
+ITEM_INDEX_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "items_index.json")
+_item_index = None
+_item_index_lock = threading.Lock()
+
+
+def item_index():
+    """懒加载本地的物品索引（中英文名 + 分组）。file: data/items_index.json"""
+    global _item_index
+    with _item_index_lock:
+        if _item_index is None:
+            if not os.path.exists(ITEM_INDEX_PATH):
+                return []   # 索引文件还没生成时不缓存空结果，生成后下一次调用即可加载
+            try:
+                with open(ITEM_INDEX_PATH, encoding="utf-8") as f:
+                    _item_index = json.load(f).get("items") or []
+            except Exception:
+                return []
+        return _item_index
+
+
+def _norm_text(s):
+    return str(s or "").strip().lower()
+
+
+def _has_cjk(s):
+    return any(ord(c) > 127 for c in s)
+
+
+def search_items(query, limit=15):
+    """模糊搜索物品名称（中/英文）。
+    支持：完整名 > 前缀 > 子串 > 分词全含 > 按顺序逐字（容错/简写）。
+    返回 [{type_id, name, name_zh, name_en, group, category, score}]，按匹配度排序。"""
+    q = _norm_text(query)
+    if not q:
+        return []
+    tokens = [t for t in q.split() if t]
+    cjk = _has_cjk(q)
+    scored = []
+    for it in item_index():
+        z = _norm_text(it.get("z"))
+        e = _norm_text(it.get("e"))
+        best = None
+        for cand, is_zh in ((z, True), (e, False)):
+            if not cand:
+                continue
+            if cand == q:
+                sc = 0.0
+            elif cand.startswith(q):
+                sc = 1.0 + (len(cand) - len(q)) * 0.02
+            elif q in cand:
+                sc = 2.0 + cand.index(q) * 0.15 + (len(cand) - len(q)) * 0.01
+            elif len(tokens) > 1 and all(tok in cand for tok in tokens):
+                sc = 2.5 + (len(cand) - len(q)) * 0.01
+            elif len(q) >= 2:
+                # 逐字按顺序匹配（如「停滞光束」→ 停滞缠绕光束 I）
+                pos, gaps, ok = 0, 0, True
+                for ch in q:
+                    if ch == " ":
+                        continue
+                    idx2 = cand.find(ch, pos)
+                    if idx2 < 0:
+                        ok = False
+                        break
+                    gaps += idx2 - pos
+                    pos = idx2 + 1
+                if not ok:
+                    continue
+                sc = 4.0 + gaps * 0.12 + (len(cand) - len(q)) * 0.01
+            else:
+                continue
+            # 语言偏好
+            if cjk and is_zh:
+                sc -= 0.3
+            elif (not cjk) and (not is_zh):
+                sc -= 0.15
+            if best is None or sc < best:
+                best = sc
+        if best is not None and best <= 7.0:
+            scored.append((best, len(it.get("z") or it.get("e") or ""), it))
+    scored.sort(key=lambda x: (x[0], x[1]))
+    out = []
+    for sc, _, it in scored[:limit]:
+        out.append({
+            "type_id": it["i"],
+            "name": it.get("z") or it.get("e"),
+            "name_zh": it.get("z", ""),
+            "name_en": it.get("e", ""),
+            "group": it.get("g", ""),
+            "category": it.get("c", ""),
+            "score": round(sc, 2),
+        })
+    return out
 
 
 _type_names = {}

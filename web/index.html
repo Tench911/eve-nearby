@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EVE 附近市场与合同查询（昂托恩为中心）</title>
+<title>EVE 附近市场 · 合同查询 · 捡漏专区</title>
 <link rel="stylesheet" href="static/style.css">
 </head>
 <body>
@@ -11,85 +11,186 @@
   <div class="brand">
     <div class="logo">E</div>
     <div>
-      <h1>EVE 附近市场 · 合同查询</h1>
-      <p class="sub">昂托恩为中心 · 星门跳跃 / 旗舰光年 · 合同整包估值与捡漏</p>
+      <h1>EVE 市场 · 合同 · 捡漏</h1>
+      <p class="sub">昂托恩为中心 · 星门跳数 / 旗舰光年 · 全宇宙合同估值 · 成交记录</p>
     </div>
   </div>
+  <nav class="topnav">
+    <button type="button" class="navbtn active" data-page="search">附近查询</button>
+    <button type="button" class="navbtn" data-page="deals">捡漏专区</button>
+  </nav>
   <div class="top-meta">
     <span class="pill" id="serverStatus">正在连接服务…</span>
+    <span id="authArea"></span>
   </div>
 </header>
 
 <main>
-  <section class="panel">
-    <form id="searchForm" autocomplete="off">
-      <div class="field-grid">
-        <label class="field wide">
-          <span>物品名称或编号</span>
-          <input type="text" id="itemInput" placeholder="例如：停滞缠绕光束 I / 毒蜥级 / 526" spellcheck="false">
-          <div class="chips" id="itemChips"></div>
-        </label>
-        <label class="field">
-          <span>起点星系</span>
-          <input type="text" id="originInput" value="Ontorn" placeholder="星系名或数字编号" spellcheck="false">
-          <small>星系名或编号，默认 Ontorn（昂托恩 30002091）</small>
-        </label>
-        <div class="field">
-          <span>距离口径</span>
-          <div class="seg" id="modeSeg">
-            <button type="button" data-mode="jumps" class="active">星门跳跃数</button>
-            <button type="button" data-mode="ly">旗舰光年</button>
+  <div class="watchbar" id="watchBar"></div>
+
+  <!-- ===================== 附近查询 ===================== -->
+  <section id="pageSearch">
+    <section class="panel">
+      <form id="searchForm" autocomplete="off">
+        <div class="field-grid">
+          <div class="field wide">
+            <span>物品名称或编号（支持模糊搜索）</span>
+            <div class="sug-wrap">
+              <input type="text" id="itemInput" placeholder="例如：停滞缠绕光束 I / 毒蜥级 / 526，输入「毒蜥」「停滞缠绕」也会提示" spellcheck="false">
+              <div class="sug-box hidden" id="itemSug"></div>
+            </div>
+            <div class="chips" id="itemChips"></div>
           </div>
-          <small id="modeHint">按星门最短路计算跳跃数，普通舰船适用</small>
+          <label class="field">
+            <span>起点星系</span>
+            <input type="text" id="originInput" value="Ontorn" placeholder="星系名或数字编号" spellcheck="false">
+            <small>星系名或编号，默认 Ontorn（昂托恩 30002091）</small>
+          </label>
+          <div class="field">
+            <span>距离口径</span>
+            <div class="seg" id="modeSeg">
+              <button type="button" data-mode="jumps" class="active">星门跳跃数</button>
+              <button type="button" data-mode="ly">旗舰光年</button>
+            </div>
+            <small id="modeHint">按星门最短路计算跳跃数，普通舰船适用</small>
+          </div>
+          <label class="field">
+            <span id="rangeTitle">最大跳跃数</span>
+            <input type="number" id="rangeInput" value="10" min="1" step="1">
+            <small id="rangeHint">建议 5 ~ 15 跳</small>
+          </label>
         </div>
-        <label class="field">
-          <span id="rangeTitle">最大跳跃数</span>
-          <input type="number" id="rangeInput" value="10" min="1" step="1">
-          <small id="rangeHint">建议 5 ~ 15 跳</small>
-        </label>
-      </div>
 
-      <div class="options-row">
-        <label class="check"><input type="checkbox" id="optMarket" checked> 市场挂单</label>
-        <label class="check"><input type="checkbox" id="optContracts" checked> 公开合同</label>
-        <label class="check"><input type="checkbox" id="optValuation" checked> 合同整包估值与捡漏</label>
-        <label class="check"><input type="checkbox" id="optRefresh"> 忽略缓存（强制刷新）</label>
-        <button type="button" class="btn ghost" id="btnScope">查看范围星域</button>
-        <button type="submit" class="btn primary" id="btnSearch">开始查询</button>
-      </div>
-
-      <div id="scopeBox" class="scope-box hidden">
-        <div class="scope-head">
-          <span id="scopeSummary">范围内的星域：</span>
-          <button type="button" class="btn small ghost" id="btnScopeAll">全选</button>
-          <button type="button" class="btn small ghost" id="btnScopeNone">全不选</button>
-          <span class="count-note">首次扫描某个星域需要抓取该星域全部公开合同的明细，可能要几分钟；已缓存的星域秒出。</span>
+        <div class="options-row">
+          <label class="check"><input type="checkbox" id="optMarket" checked> 市场挂单</label>
+          <label class="check"><input type="checkbox" id="optContracts" checked> 公开合同</label>
+          <label class="check"><input type="checkbox" id="optValuation" checked> 合同整包估值与捡漏</label>
+          <label class="check"><input type="checkbox" id="optRefresh"> 忽略缓存（强制刷新）</label>
+          <button type="button" class="btn small ghost" id="btnWatch">☆ 关注该物品</button>
+          <button type="button" class="btn ghost" id="btnScope">查看范围星域</button>
+          <button type="submit" class="btn primary" id="btnSearch">开始查询</button>
         </div>
-        <div class="scope-list" id="scopeList"></div>
-        <div id="scopeHint" class="scope-hint hidden"></div>
-      </div>
-    </form>
 
-    <div id="progressWrap" class="progress-wrap hidden">
-      <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
-      <div class="progress-text"><span id="progressText">准备中…</span><span id="progressPct">0%</span></div>
-    </div>
-    <div id="errorBox" class="error-box hidden"></div>
+        <div id="scopeBox" class="scope-box hidden">
+          <div class="scope-head">
+            <span id="scopeSummary">范围内的星域：</span>
+            <button type="button" class="btn small ghost" id="btnScopeAll">全选</button>
+            <button type="button" class="btn small ghost" id="btnScopeNone">全不选</button>
+            <span class="count-note">首次扫描某个星域需要抓取该星域全部公开合同的明细，可能要几分钟；已缓存的星域秒出。</span>
+          </div>
+          <div class="scope-list" id="scopeList"></div>
+          <div id="scopeHint" class="scope-hint hidden"></div>
+        </div>
+      </form>
+
+      <div id="progressWrap" class="progress-wrap hidden">
+        <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
+        <div class="progress-text"><span id="progressText">准备中…</span><span id="progressPct">0%</span></div>
+      </div>
+      <div id="errorBox" class="error-box hidden"></div>
+    </section>
+
+    <section id="resultSection" class="hidden">
+      <div class="result-head" id="resultHead"></div>
+      <div class="tabs" id="tabs">
+        <button type="button" class="tab active" data-tab="overview">总览</button>
+        <button type="button" class="tab" data-tab="market">市场挂单 <span class="badge" id="badgeMarket">0</span></button>
+        <button type="button" class="tab" data-tab="contracts">公开合同 <span class="badge" id="badgeContracts">0</span></button>
+        <button type="button" class="tab" data-tab="analysis">价格分析</button>
+      </div>
+
+      <div class="tab-panel active" id="panel-overview"></div>
+      <div class="tab-panel" id="panel-market"></div>
+      <div class="tab-panel" id="panel-contracts"></div>
+      <div class="tab-panel" id="panel-analysis"></div>
+    </section>
   </section>
 
-  <section id="resultSection" class="hidden">
-    <div class="result-head" id="resultHead"></div>
-    <div class="tabs" id="tabs">
-      <button type="button" class="tab active" data-tab="overview">总览</button>
-      <button type="button" class="tab" data-tab="market">市场挂单 <span class="badge" id="badgeMarket">0</span></button>
-      <button type="button" class="tab" data-tab="contracts">公开合同 <span class="badge" id="badgeContracts">0</span></button>
-      <button type="button" class="tab" data-tab="analysis">价格分析</button>
-    </div>
+  <!-- ===================== 捡漏专区 ===================== -->
+  <section id="pageDeals" class="hidden">
+    <section class="panel">
+      <form id="dealsForm" autocomplete="off">
+        <div class="field-grid">
+          <label class="field">
+            <span>起点星系</span>
+            <input type="text" id="dOrigin" value="Ontorn" placeholder="星系名或编号" spellcheck="false">
+            <small>默认 Ontorn（昂托恩）</small>
+          </label>
+          <label class="field">
+            <span>舰船类型（基础跳跃距离）</span>
+            <select id="dShip"></select>
+            <small id="dShipHint">跳跃距离由舰船基础距离 × 跳跃引擎校准决定</small>
+          </label>
+          <label class="field">
+            <span>跳跃引擎校准等级</span>
+            <select id="dJdc"></select>
+            <small>每级 +5% 跳跃距离（默认 5 级）</small>
+          </label>
+          <label class="field">
+            <span>最大跳跃距离（光年）</span>
+            <input type="number" id="dRange" min="0.5" step="0.01" placeholder="按舰船自动">
+            <small id="dRangeHint">留空 = 按舰船类型与校准等级自动计算</small>
+          </label>
+        </div>
+        <div class="field-grid deals-grid2">
+          <div class="field wide">
+            <span>物品筛选（可选，只看包含该物品的合同）</span>
+            <div class="sug-wrap">
+              <input type="text" id="dItem" placeholder="例如：毒蜥级 / 帝国战略情报，支持模糊搜索" spellcheck="false">
+              <div class="sug-box hidden" id="dItemSug"></div>
+            </div>
+          </div>
+          <label class="field">
+            <span>折扣上限</span>
+            <select id="dMaxRatio">
+              <option value="0.5">≤ 5 折（强力捡漏）</option>
+              <option value="0.6" selected>≤ 6 折（可捡漏）</option>
+              <option value="0.7">≤ 7 折</option>
+              <option value="0.8">≤ 8 折</option>
+              <option value="9.99">全部折扣</option>
+            </select>
+            <small>折 = 整包要价 ÷ 整包估值 × 10</small>
+          </label>
+          <div class="field" style="justify-content:flex-end">
+            <label class="check"><input type="checkbox" id="dOutRange"> 包含超出旗舰范围的合同</label>
+            <button type="button" class="btn small ghost" id="dBtnWatch" style="align-self:flex-start">☆ 关注该物品</button>
+          </div>
+        </div>
+        <div class="options-row">
+          <span id="dStatus" class="count-note">正在读取合同索引状态…</span>
+          <button type="button" class="btn ghost" id="btnSync">同步全宇宙合同</button>
+          <button type="submit" class="btn primary" id="btnDeals">开始捡漏</button>
+        </div>
+        <div class="scope-hint" id="dSyncHint">提示：首次「同步全宇宙合同」需要把全部星域的公开合同明细抓一遍（约 4~5 万条，预计 40~60 分钟，进度可看进度条），之后每次同步只补抓新合同，通常几十秒；捡漏查询走本地索引，很快。</div>
+      </form>
+      <div id="dProgressWrap" class="progress-wrap hidden">
+        <div class="progress-bar"><div id="dProgressFill" class="progress-fill"></div></div>
+        <div class="progress-text"><span id="dProgressText">准备中…</span><span id="dProgressPct">0%</span></div>
+      </div>
+      <div id="dErrorBox" class="error-box hidden"></div>
+    </section>
 
-    <div class="tab-panel active" id="panel-overview"></div>
-    <div class="tab-panel" id="panel-market"></div>
-    <div class="tab-panel" id="panel-contracts"></div>
-    <div class="tab-panel" id="panel-analysis"></div>
+    <div id="dealsResults"></div>
+
+    <section class="panel" id="historyPanel">
+      <div class="section-title">公开合同成交记录 <span class="hint">ESI 不提供历史成交接口；这里记录的是本工具同步时发现「已从公开列表消失 / 已过期」的合同（到期前消失≈已成交，也可能是发行人撤单）</span></div>
+      <div class="toolbar">
+        <div class="sug-wrap" style="min-width:280px">
+          <input type="text" id="hItem" placeholder="物品名称（支持模糊搜索），如 毒蜥级 / 帝国战略情报" spellcheck="false" style="width:100%">
+          <div class="sug-box hidden" id="hItemSug"></div>
+        </div>
+        <label>时间范围 <select id="hDays">
+          <option value="7">近 7 天</option>
+          <option value="30" selected>近 30 天</option>
+          <option value="90">近 90 天</option>
+        </select></label>
+        <button type="button" class="btn" id="btnHistory">查询成交记录</button>
+        <span class="count-note" id="hStatus"></span>
+        <span class="spacer"></span>
+        <button type="button" class="btn small ghost" id="hBtnWatch">☆ 关注该物品</button>
+      </div>
+      <div id="historyResults"><div class="empty">输入物品名称后点「查询成交记录」。同步次数越多、历史记录越完整（首次使用只有过期合同，多同步几次后会陆续积累到期前成交的合同）。</div></div>
+    </section>
   </section>
 </main>
 

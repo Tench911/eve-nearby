@@ -356,3 +356,84 @@ tr.detail-row td { background: #0b1526; padding: 12px 16px; }
   .btn.primary { margin-left: 0; }
   .bar-row { grid-template-columns: 100px 1fr 80px; }
 }
+
+/* ===================== 顶部导航 / 登录 ===================== */
+.topnav { display: flex; gap: 6px; margin-left: 22px; }
+.topnav .navbtn {
+  background: transparent; border: 1px solid transparent; color: var(--muted);
+  padding: 7px 16px; border-radius: 8px; cursor: pointer; font-size: 14px; transition: all .15s;
+}
+.topnav .navbtn:hover { color: var(--text); border-color: var(--line-2); }
+.topnav .navbtn.active { color: var(--accent); border-color: rgba(53, 224, 200, .45); background: rgba(53, 224, 200, .08); font-weight: 600; }
+.auth-area { display: inline-flex; align-items: center; gap: 8px; }
+a.btn { display: inline-block; text-decoration: none; }
+
+/* ===================== 关注栏 ===================== */
+.watchbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+  margin: 0 0 14px; padding: 8px 14px;
+  background: rgba(16, 27, 46, .72); border: 1px dashed var(--line-2); border-radius: 10px;
+  font-size: 13px; color: var(--muted); min-height: 42px;
+}
+.watchbar .wlabel { color: var(--muted-2); margin-right: 2px; }
+.wchip { display: inline-flex; align-items: center; gap: 2px; background: rgba(245, 185, 66, .1); border: 1px solid rgba(245, 185, 66, .35); border-radius: 999px; padding: 1px 4px 1px 10px; color: #ffe0a3; }
+.wchip button { background: transparent; border: none; color: #d8b46a; cursor: pointer; font-size: 13px; padding: 1px 4px; border-radius: 50%; line-height: 1.2; }
+.wchip button:hover { color: #fff; background: rgba(255, 255, 255, .1); }
+.wchip .wfill { font-size: 11px; }
+
+/* ===================== 模糊搜索下拉 ===================== */
+.sug-wrap { position: relative; }
+.sug-box {
+  position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 40;
+  background: #0c1626; border: 1px solid var(--line-2); border-radius: 8px;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, .5); max-height: 340px; overflow-y: auto;
+}
+.sug-item { display: flex; align-items: baseline; gap: 8px; padding: 7px 12px; cursor: pointer; border-bottom: 1px solid rgba(34, 52, 79, .5); }
+.sug-item:last-child { border-bottom: none; }
+.sug-item:hover { background: rgba(77, 163, 255, .12); }
+.sug-name { color: var(--text); font-weight: 600; font-size: 14px; }
+.sug-en { color: var(--muted); font-size: 12px; }
+.sug-meta { color: var(--muted-2); font-size: 11px; margin-left: auto; white-space: nowrap; }
+
+/* ===================== 捡漏专区 ===================== */
+.deals-grid2 { margin-top: 14px; grid-template-columns: minmax(280px, 2.2fr) minmax(170px, 1fr) minmax(180px, 1fr); }
+#dStatus { font-size: 13px; color: var(--accent); }
+
+.zhe-badge {
+  display: inline-flex; align-items: baseline; gap: 2px;
+  font-weight: 800; font-size: 26px; line-height: 1; letter-spacing: .5px;
+  padding: 4px 12px 6px; border-radius: 10px; white-space: nowrap;
+}
+.zhe-badge small { font-size: 13px; font-weight: 600; margin-left: 2px; }
+.zhe-badge.strong { color: #ffe0a3; background: rgba(245, 185, 66, .18); border: 1px solid rgba(245, 185, 66, .6); box-shadow: 0 0 16px rgba(245, 185, 66, .25); }
+.zhe-badge.good { color: var(--accent); background: rgba(53, 224, 200, .12); border: 1px solid rgba(53, 224, 200, .45); }
+.zhe-badge.low { color: #9fc7ff; background: rgba(77, 163, 255, .10); border: 1px solid rgba(77, 163, 255, .35); }
+
+.deal-card .deal-top { align-items: center; }
+.deal-card .deal-nums { margin-top: 8px; font-size: 14px; }
+.deal-card .deal-nums b { font-size: 15px; }
+.deal-card .deal-items { margin-top: 8px; line-height: 1.9; }
+.item-chip {
+  display: inline-block; background: rgba(11, 20, 36, .85); border: 1px solid var(--line);
+  border-radius: 6px; padding: 2px 8px; margin: 2px 4px 2px 0; font-size: 12px; color: #cfe0f5;
+}
+.item-chip b { color: #fff; }
+.item-chip .src { color: var(--muted-2); margin-left: 4px; }
+.deal-card .deal-actions { margin-top: 8px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.deal-card .deal-extra { margin-top: 8px; }
+.deal-card.dim { opacity: .62; }
+.deal-card.strong-glow { border-color: rgba(245, 185, 66, .65); }
+
+.hist-table td.date { white-space: nowrap; color: var(--muted); }
+
+/* 响应式微调 */
+@media (max-width: 1020px) {
+  .deals-grid2 { grid-template-columns: 1fr 1fr; }
+  .topnav { margin-left: 8px; }
+}
+@media (max-width: 680px) {
+  .deals-grid2 { grid-template-columns: 1fr; }
+  .topbar { flex-wrap: wrap; gap: 8px; }
+  .topnav { margin-left: 0; }
+  .zhe-badge { font-size: 21px; }
+}
