@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EVE 附近市场与合同查询（昂托恩为中心）</title>
+<link rel="stylesheet" href="static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">E</div>
+    <div>
+      <h1>EVE 附近市场 · 合同查询</h1>
+      <p class="sub">昂托恩为中心 · 星门跳跃 / 旗舰光年 · 合同整包估值与捡漏</p>
+    </div>
+  </div>
+  <div class="top-meta">
+    <span class="pill" id="serverStatus">正在连接服务…</span>
+  </div>
+</header>
+
+<main>
+  <section class="panel">
+    <form id="searchForm" autocomplete="off">
+      <div class="field-grid">
+        <label class="field wide">
+          <span>物品名称或编号</span>
+          <input type="text" id="itemInput" placeholder="例如：停滞缠绕光束 I / 毒蜥级 / 526" spellcheck="false">
+          <div class="chips" id="itemChips"></div>
+        </label>
+        <label class="field">
+          <span>起点星系</span>
+          <input type="text" id="originInput" value="Ontorn" placeholder="星系名或数字编号" spellcheck="false">
+          <small>星系名或编号，默认 Ontorn（昂托恩 30002091）</small>
+        </label>
+        <div class="field">
+          <span>距离口径</span>
+          <div class="seg" id="modeSeg">
+            <button type="button" data-mode="jumps" class="active">星门跳跃数</button>
+            <button type="button" data-mode="ly">旗舰光年</button>
+          </div>
+          <small id="modeHint">按星门最短路计算跳跃数，普通舰船适用</small>
+        </div>
+        <label class="field">
+          <span id="rangeTitle">最大跳跃数</span>
+          <input type="number" id="rangeInput" value="10" min="1" step="1">
+          <small id="rangeHint">建议 5 ~ 15 跳</small>
+        </label>
+      </div>
+
+      <div class="options-row">
+        <label class="check"><input type="checkbox" id="optMarket" checked> 市场挂单</label>
+        <label class="check"><input type="checkbox" id="optContracts" checked> 公开合同</label>
+        <label class="check"><input type="checkbox" id="optValuation" checked> 合同整包估值与捡漏</label>
+        <label class="check"><input type="checkbox" id="optRefresh"> 忽略缓存（强制刷新）</label>
+        <button type="button" class="btn ghost" id="btnScope">查看范围星域</button>
+        <button type="submit" class="btn primary" id="btnSearch">开始查询</button>
+      </div>
+
+      <div id="scopeBox" class="scope-box hidden">
+        <div class="scope-head">
+          <span id="scopeSummary">范围内的星域：</span>
+          <button type="button" class="btn small ghost" id="btnScopeAll">全选</button>
+          <button type="button" class="btn small ghost" id="btnScopeNone">全不选</button>
+          <span class="count-note">首次扫描某个星域需要抓取该星域全部公开合同的明细，可能要几分钟；已缓存的星域秒出。</span>
+        </div>
+        <div class="scope-list" id="scopeList"></div>
+        <div id="scopeHint" class="scope-hint hidden"></div>
+      </div>
+    </form>
+
+    <div id="progressWrap" class="progress-wrap hidden">
+      <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
+      <div class="progress-text"><span id="progressText">准备中…</span><span id="progressPct">0%</span></div>
+    </div>
+    <div id="errorBox" class="error-box hidden"></div>
+  </section>
+
+  <section id="resultSection" class="hidden">
+    <div class="result-head" id="resultHead"></div>
+    <div class="tabs" id="tabs">
+      <button type="button" class="tab active" data-tab="overview">总览</button>
+      <button type="button" class="tab" data-tab="market">市场挂单 <span class="badge" id="badgeMarket">0</span></button>
+      <button type="button" class="tab" data-tab="contracts">公开合同 <span class="badge" id="badgeContracts">0</span></button>
+      <button type="button" class="tab" data-tab="analysis">价格分析</button>
+    </div>
+
+    <div class="tab-panel active" id="panel-overview"></div>
+    <div class="tab-panel" id="panel-market"></div>
+    <div class="tab-panel" id="panel-contracts"></div>
+    <div class="tab-panel" id="panel-analysis"></div>
+  </section>
+</main>
+
+<script src="static/app.js"></script>
+</body>
+</html>

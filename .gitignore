@@ -4,3 +4,4 @@ __pycache__/
 *.part
 .venv/
 venv/
+.tmp_shots/
